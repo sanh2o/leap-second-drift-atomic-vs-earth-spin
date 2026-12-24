@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Leap-Second Earth-Spin Drift</title>
+<meta name="description" content="Why does atomic time keep pulling away from Earth’s sunrise — and how fast does the gap grow over millennia?">
+<meta property="og:title" content="Leap-Second Earth-Spin Drift">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #375 · Ancient tech, sky & deep time · PanchangAudit · GLOBAL</div>
+  <h1>Why does atomic time keep pulling away from Earth’s sunrise — and how fast does the gap grow over millennia?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Cumulative ΔT drift between uniform atomic time & Earth’s spin (seconds)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">A tiny 1.7 ms/day slowing per century squares with time: 30 centuries creates ~4.7 HOURS of sunrise offset!</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Quadratic ΔT tidal-braking drift across eras</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { deltaTSeconds } from './js/model.js';
+renderChrome({ brandMain: "TAI \u2212 UTC = 37 s", brandSub: "Tidal Braking Century Clock", repo: "https://github.com/sanh2o/leap-second-drift-atomic-vs-earth-spin", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.eras.map(e=>({...e,sec:deltaTSeconds(e.cy,1.7)}));
+document.getElementById('thesis').innerHTML = `Tiny millisecond braking multiplies by <strong>T²</strong>. Losing just <strong>1.7 ms/day per century</strong> causes <strong>${rows[0].sec.toFixed(0)} s</strong> drift in 100 years, <strong>${(rows[2].sec/60).toFixed(0)} min</strong> in 1,000 years, and <strong>${(rows[4].sec/3600).toFixed(1)} hours</strong> in 3,000 years.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi good"><b>${rows[0].sec.toFixed(0)} s</b><span>100 yr drift</span></div><div class="kpi"><b>${(rows[2].sec/60).toFixed(0)} min</b><span>1,000 yr drift</span></div><div class="kpi warn"><b>${(rows[3].sec/3600).toFixed(1)} hr</b><span>2,000 yr drift</span></div><div class="kpi warn"><b>${(rows[4].sec/3600).toFixed(1)} hr</b><span>3,000 yr drift</span></div>`;
+const W=680, H=215, sx=scale(0, 8.8, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=14+i*38, hr=r.sec/3600;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:Math.max(3,sx(hr)-225),height:22,rx:3,fill:hr>2?COL.terra:COL.indigo},g);text(g,sx(hr)+6,y+17,hr<1?`${(r.sec/60).toFixed(1)} min`:`${hr.toFixed(2)} hr`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>ΔT = ${r.sec.toFixed(0)} s`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Era</th><th class="num">Centuries</th><th class="num">ΔT (sec)</th><th class="num">ΔT (hr)</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${r.cy}</td><td class="num">${r.sec.toFixed(0)} s</td><td class="num">${(r.sec/3600).toFixed(2)} hr</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deltaTSeconds } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('5 era points listed', () => assert.equal(data.eras.length, 5));
+test('1 century @ 1.7 ms/d/cy ~31 s', () => assert.ok(Math.abs(deltaTSeconds(1, 1.7) - 31.05) < 0.2));
+test('quadratic scaling: 2x centuries = 4x drift', () => assert.ok(Math.abs(deltaTSeconds(10) / deltaTSeconds(5) - 4) < 1e-9));
+test('30 centuries exceeds 7 hours', () => assert.ok(deltaTSeconds(30, 1.7) / 3600 > 7));
+test('zero centuries gives zero drift', () => assert.equal(deltaTSeconds(0, 1.7), 0));
+test('20 centuries exceeds 3 hours', () => assert.ok(deltaTSeconds(20, 1.7) / 3600 > 3));
+test('rate scales drift linearly', () => assert.ok(Math.abs(deltaTSeconds(10, 2.0) / deltaTSeconds(10, 1.0) - 2) < 1e-9));
+test('10 centuries ~3105 s (~52 min)', () => assert.ok(deltaTSeconds(10, 1.7) > 3000 && deltaTSeconds(10, 1.7) < 3200));
+test('strictly increasing with centuries', () => assert.ok(deltaTSeconds(20) > deltaTSeconds(10)));
+test('eras sorted ascending', () => { for(let i=0;i<4;i++) assert.ok(data.eras[i].cy < data.eras[i+1].cy); });
+test('5 centuries ~13 min', () => { const m = deltaTSeconds(5, 1.7)/60; assert.ok(m > 12 && m < 14); });
+test('zero rate gives zero drift', () => assert.equal(deltaTSeconds(20, 0), 0));
